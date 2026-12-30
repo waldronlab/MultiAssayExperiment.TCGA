@@ -58,13 +58,17 @@ downloadExtraClinical <- function(TCGAcodes) {
 downloadClinicalDrop <- function(TCGAcodes) {
     BoxClinicalData <-
         rdrop2::drop_dir("The Cancer Genome Atlas/Clinical/data")[["path"]]
-    downloadDropbox(BoxClinicalData, TCGAcodes=TCGAcodes, dirList=dirList)
+    downloadDropbox(
+        BoxClinicalData, TCGAcodes = TCGAcodes, dirList = dataDirectories()
+    )
 }
 
 downloadSubtypeDrop <- function(TCGAcodes) {
     BoxSubTypes <-
         rdrop2::drop_dir("The Cancer Genome Atlas/Script/allsubtypes")[["path"]]
-    downloadDropbox(BoxSubTypes, TCGAcodes=TCGAcodes, dirList=dirList)
+    downloadDropbox(
+        BoxSubTypes, TCGAcodes = TCGAcodes, dirList = dataDirectories()
+    )
 }
 
 downloadDropbox <- function(dropBoxPaths, TCGAcodes, dirList) {
@@ -78,9 +82,11 @@ downloadDropbox <- function(dropBoxPaths, TCGAcodes, dirList) {
     dxCodes <- gsub(".csv|.xlsx", "", fileNames)
     files <- dropBoxPaths[dxCodes %in% TCGAcodes]
     invisible(lapply(files, function(archive) {
-        drop_get(archive, local_file = file.path(dirList[[thePath]],
-                                                basename(archive)),
-                overwrite = TRUE)
+        rdrop2::drop_get(
+            archive,
+            local_file = file.path(dirList[[thePath]], basename(archive)),
+            overwrite = TRUE
+        )
     }))
 }
 
