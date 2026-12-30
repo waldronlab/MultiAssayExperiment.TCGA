@@ -17,3 +17,4 @@
 ^inst/extdata/TCGA_Clinical_curation$
 ^\.httr-oauth$
 ^\.Renviron$
+^TODO\.md$
