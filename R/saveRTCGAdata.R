@@ -23,6 +23,9 @@ saveRTCGAdata <- function(runDate = "20160128", diseaseCode,
 {
     if (!dir.exists(file.path(directory, diseaseCode)))
         dir.create(file.path(directory, diseaseCode), recursive = TRUE)
+    ## parallel workers may create it at the same time
+    if (!dir.exists(rawDir))
+        dir.create(rawDir, recursive = TRUE, showWarnings = FALSE)
     choices <- match.arg(dataType, c("RNASeqGene", "RNASeq2Gene",
         "miRNASeqGene", "RNASeq2GeneNorm", "CNASNP", "CNVSNP", "CNASeq",
         "CNACGH", "Methylation", "Mutation", "mRNAArray", "miRNAArray",

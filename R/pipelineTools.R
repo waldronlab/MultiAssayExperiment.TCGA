@@ -135,7 +135,7 @@ cleanMerged <-
                     ))
                 )
             }
-            readr::write_csv(fullClinical[, !NACols], path = fileName)
+            readr::write_csv(fullClinical[, !NACols], file = fileName)
             message(diseaseCode, " saved at ", fileName)
         } else {
             message(diseaseCode, "_reduced.csv already available!")
