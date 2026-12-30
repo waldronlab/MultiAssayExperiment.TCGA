@@ -3,7 +3,8 @@ Title: Pipeline for the integration of multi-omics experiments in Bioconductor
 Version: 2.1.1
 Authors@R: c(
     person("Marcel", "Ramos", email = "marcel.ramos@roswellpark.org",
-        role = c("aut", "cre")),
+        role = c("aut", "cre"),
+        comment = c(ORCID = "0000-0002-3242-0582")),
     person("Lucas", "Schiffer", email = "schiffer.lucas@gmail.com",
         role = "ctb"),
     person("Levi", "Waldron", email = "lwaldron.research@gmail.com",

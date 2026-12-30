@@ -37,9 +37,12 @@
     )
     creators <- lapply(which(isAuthor), function(i) {
         author <- authors[i]
-        list(name = paste0(
+        creator <- list(name = paste0(
             author$family, ", ", paste(author$given, collapse = " ")
         ))
+        if ("ORCID" %in% names(author$comment))
+            creator[["orcid"]] <- author$comment[["ORCID"]]
+        creator
     })
     list(
         title = paste0("curatedTCGAData: ", cancer, " version ", version),
