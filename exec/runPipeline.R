@@ -30,15 +30,27 @@ if (length(args) == 2L) {
 }
 
 ## Check before downloading any assay data
+dirs <- dataDirectories()
 clinical <- file.path(
-    dataDirectories()[["mergedClinical"]],
-    paste0("20160128-", cancerCodes, "_reduced.csv")
+    dirs[["mergedClinical"]], paste0("20160128-", cancerCodes, "_reduced.csv")
 )
 if (!all(file.exists(clinical)))
     stop(
         "Missing merged clinical data for: ",
         paste(cancerCodes[!file.exists(clinical)], collapse = ", "),
         "\nRun the clinical steps in vignettes/MultiAssayPipeline.Rmd first"
+    )
+
+## The merge steps keep existing files unless 'force = TRUE'
+enhanced <- file.path(
+    dirs[["enhancedClinical"]], paste0("20160128-", cancerCodes, ".csv")
+)
+current <- file.exists(enhanced) & file.mtime(clinical) >= file.mtime(enhanced)
+if (!all(current))
+    stop(
+        "Merged clinical data are older than the downloaded data for: ",
+        paste(cancerCodes[!current], collapse = ", "),
+        "\nRun mergeSubtypeCuration() and cleanMerged() with 'force = TRUE'"
     )
 
 invisible(bplapply(cancerCodes, function(cancer) {

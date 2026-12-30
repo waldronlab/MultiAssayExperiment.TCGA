@@ -50,14 +50,19 @@ downloadSubtypeDrop(TCGAcodes = TCGAcodes)
 
 ## Merge curated data to clinical data
 
+Use `force = TRUE` in this step and the next. Otherwise, existing files are kept,
+even when they were made from an older Firehose run.
+
 ```{r}
-mergeSubtypeCuration(TCGAcodes = TCGAcodes)
+mergeSubtypeCuration(TCGAcodes = TCGAcodes, force = TRUE)
 ```
 
 ## Clean merged data files
 
 ```{r}
-cleanMerged(TCGAcodes = TCGAcodes, runDate = "20160128", nworkers = 34)
+cleanMerged(
+    TCGAcodes = TCGAcodes, runDate = "20160128", force = TRUE, nworkers = 34
+)
 ```
 
 ## Build MultiAssayExperiment data
