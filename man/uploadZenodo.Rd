@@ -9,7 +9,7 @@ uploadZenodo(
   directory = "data/bits",
   version,
   sandbox = FALSE,
-  license = "cc-zero"
+  license = "cc-by-4.0"
 )
 }
 \arguments{
@@ -24,7 +24,9 @@ e.g., "data/bits"}
 site for testing (default FALSE)}
 
 \item{license}{`character(1)` The Zenodo identifier of the license for the
-data (default "cc-zero", as in Zenodo for datasets)}
+curation and packaging of the data (default "cc-by-4.0"). The original data
+remain subject to the TCGA and NIH data use policies, as noted in the
+description of the record.}
 }
 \value{
 A `data.frame` with the contents of `zenodo.csv`, invisibly
