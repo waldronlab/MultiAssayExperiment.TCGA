@@ -13,7 +13,7 @@
             numberCol <- dim(dataObject)[[2L]]
             structure(
                 list(cancer, assayName, className, numberRow, numberCol),
-                .Names = colnames,
+                names = colnames,
                 row.names = 1L,
                 class = "data.frame"
             )
