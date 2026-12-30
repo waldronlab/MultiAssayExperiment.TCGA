@@ -12,7 +12,8 @@
 #'   '20160128' is supported
 #'
 #' @param version `character(1)` A version string for versioning data runs (such
-#'   as "1.0.0")
+#'   as "1.0.0"). The merged clinical data are read from the folder for this
+#'   version, so the merge steps must be run first.
 #'
 #' @param outDataDir `character(1)` The single string indicating piecewise data
 #'   product save location
@@ -48,6 +49,8 @@ buildMultiAssayExperiment <-
 ) {
     if (missing(TCGAcode))
         stop("Provide a valid and available TCGA disease code: 'TCGAcode'")
+    if (missing(version))
+        stop("Provide the 'version' of the data, e.g., \"2.2.0\"")
 
     message("\n######\n",
             "\nProcessing ", TCGAcode, " : )\n",
@@ -75,7 +78,8 @@ buildMultiAssayExperiment <-
         )
         dataFull <- loadData(
             cancer = TCGAcode, dataType = dataType, runDate = runDate,
-            serialDir = serialDir, mapDir = mapDir, force = force
+            serialDir = serialDir, mapDir = mapDir, force = force,
+            version = version
         )
         # dataLinks
         dataLinks <-
@@ -89,7 +93,9 @@ buildMultiAssayExperiment <-
             "analyzeDate", "dataLinks", "session_info")
     } else {
         dataFull <- list(
-            colData = .loadClinicalData(cancer = TCGAcode, runDate = runDate)
+            colData = .loadClinicalData(
+                cancer = TCGAcode, runDate = runDate, version = version
+            )
         )
         metadata <- list(
             buildDate, TCGAcode, runDate, analyzeDate, devtools::session_info()

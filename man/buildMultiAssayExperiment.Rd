@@ -33,7 +33,8 @@ buildMultiAssayExperiment(
 '20160128' is supported}
 
 \item{version}{`character(1)` A version string for versioning data runs (such
-as "1.0.0")}
+as "1.0.0"). The merged clinical data are read from the folder for this
+version, so the merge steps must be run first.}
 
 \item{serialDir}{The directory corresponding to the serialized data from
 RTCGAToolbox}

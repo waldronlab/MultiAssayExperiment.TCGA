@@ -50,18 +50,21 @@ downloadSubtypeDrop(TCGAcodes = TCGAcodes)
 
 ## Merge curated data to clinical data
 
-Use `force = TRUE` in this step and the next. Otherwise, existing files are kept,
-even when they were made from an older Firehose run.
+Merged files are saved in a folder for each version, e.g.,
+`inst/extdata/Clinical/merged/v2.2.0`, with the checksums of the clinical and
+subtype files that were used. Use `force = TRUE` in this step and the next to
+replace existing files for the same version.
 
 ```{r}
-mergeSubtypeCuration(TCGAcodes = TCGAcodes, force = TRUE)
+mergeSubtypeCuration(TCGAcodes = TCGAcodes, version = "2.2.0")
 ```
 
 ## Clean merged data files
 
 ```{r}
 cleanMerged(
-    TCGAcodes = TCGAcodes, runDate = "20160128", force = TRUE, nworkers = 34
+    TCGAcodes = TCGAcodes, version = "2.2.0", runDate = "20160128",
+    nworkers = 34
 )
 ```
 

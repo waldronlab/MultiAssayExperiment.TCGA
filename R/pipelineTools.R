@@ -92,51 +92,86 @@ downloadDropbox <- function(dropBoxPaths, TCGAcodes, dirList) {
     }))
 }
 
-writeMergedClinical <-
-    function(diseaseCode, runDate = "20160128", force = FALSE)
-{
+## Merged clinical files depend on the subtype curation and the code, so each
+## version of the data has its own folder
+.mergedFile <- function(cancer, version, runDate, suffix) {
+    if (missing(version) || !S4Vectors::isSingleString(version))
+        stop("Provide the 'version' of the data, e.g., \"2.2.0\"")
+    file.path(
+        dataDirectories()[["mergedClinical"]], paste0("v", version),
+        paste0(runDate, "-", cancer, suffix)
+    )
+}
+
+## Checksums of the files used to create the merged clinical data
+.mergeSources <- function(cancer, runDate) {
     dirList <- dataDirectories()
-    mergedClinical <- dirList[["mergedClinical"]]
-    fileName <- file.path(mergedClinical, paste(runDate,
-                          paste0(diseaseCode, "_merged.csv"), sep = "-"))
+    files <- c(
+        file.path(
+            dirList[["enhancedClinical"]], paste0(runDate, "-", cancer, ".csv")
+        ),
+        file.path(dirList[["subtypePath"]], paste0(cancer, ".csv")),
+        file.path(dirList[["curatedMaps"]], paste0(cancer, "_subtypeMap.csv"))
+    )
+    files <- files[file.exists(files)]
+    data.frame(file = basename(files), md5 = unname(tools::md5sum(files)))
+}
+
+## Status of the merged clinical data: "current", "missing", or "outdated" when
+## the source files have changed since the merge
+.mergedStatus <- function(cancer, version, runDate = "20160128") {
+    files <- .mergedFile(
+        cancer, version, runDate,
+        c("_reduced.csv", "_dropped.rds", "_merged.csv", "_sources.csv")
+    )
+    if (!all(file.exists(files)))
+        return("missing")
+    sources <- utils::read.csv(files[4L], colClasses = "character")
+    same <- identical(sources, .mergeSources(cancer, runDate))
+    if (same && file.mtime(files[1L]) >= file.mtime(files[3L]))
+        "current"
+    else
+        "outdated"
+}
+
+writeMergedClinical <-
+    function(diseaseCode, version, runDate = "20160128", force = FALSE)
+{
+    fileName <- .mergedFile(diseaseCode, version, runDate, "_merged.csv")
     if (!file.exists(fileName) || force) {
+        dir.create(dirname(fileName), recursive = TRUE, showWarnings = FALSE)
+        sources <- .mergeSources(diseaseCode, runDate)
         mergedData <- .mergeSubtypeClinical(diseaseCode, runDate = runDate)
         readr::write_csv(x = mergedData, file = fileName)
-        message(diseaseCode, " curation merged to clincial data!\n",
+        utils::write.csv(
+            sources,
+            .mergedFile(diseaseCode, version, runDate, "_sources.csv"),
+            row.names = FALSE
+        )
+        message(diseaseCode, " curation merged to clinical data!\n",
         "See: ", fileName)
     }
 }
 
 cleanMerged <-
     function(
-        TCGAcodes, runDate = "20160128", force = FALSE,
+        TCGAcodes, version, runDate = "20160128", force = FALSE,
         nworkers = multicoreWorkers()
     )
 {
-    mergedLoc <- dataDirectories()[["mergedClinical"]]
     BiocParallel::bplapply(TCGAcodes, FUN = function(diseaseCode) {
-        fileName <- file.path(mergedLoc,
-            paste(runDate, paste0(diseaseCode, "_reduced.csv"), sep = "-"))
-
-        droppedFile <- file.path(mergedLoc,
-            paste(runDate, paste0(diseaseCode, "_dropped.rds"), sep = "-"))
-
+        fileName <- .mergedFile(diseaseCode, version, runDate, "_reduced.csv")
         if (!file.exists(fileName) || force) {
             fullClinical <- readr::read_csv(
-                file.path(mergedLoc, paste(runDate, paste0(diseaseCode,
-                    "_merged.csv"), sep = "-")))
-
+                .mergedFile(diseaseCode, version, runDate, "_merged.csv")
+            )
             NACols <- .findNAColumns(fullClinical)
-            droppedCols <- names(fullClinical)[NACols]
-
-            if (!file.exists(droppedFile) || force) {
-                saveRDS(
-                    droppedCols,
-                    file = file.path(mergedLoc, paste(
-                        runDate, paste0(diseaseCode, "_dropped.rds"), sep = "-"
-                    ))
+            saveRDS(
+                names(fullClinical)[NACols],
+                file = .mergedFile(
+                    diseaseCode, version, runDate, "_dropped.rds"
                 )
-            }
+            )
             readr::write_csv(fullClinical[, !NACols], file = fileName)
             message(diseaseCode, " saved at ", fileName)
         } else {
@@ -147,6 +182,8 @@ cleanMerged <-
 }
 
 ### Merging subtype files with clinical data
-mergeSubtypeCuration <- function(TCGAcodes, ...) {
-    BiocParallel::bplapply(TCGAcodes, writeMergedClinical, ...)
+mergeSubtypeCuration <- function(TCGAcodes, version, ...) {
+    BiocParallel::bplapply(
+        TCGAcodes, writeMergedClinical, version = version, ...
+    )
 }

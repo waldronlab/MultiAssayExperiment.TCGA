@@ -4,7 +4,7 @@
 \alias{loadData}
 \title{Load and assemble MultiAssayExperiments from files}
 \usage{
-loadData(cancer, dataType, runDate, serialDir, mapDir, force)
+loadData(cancer, dataType, runDate, serialDir, mapDir, force, version)
 }
 \arguments{
 \item{cancer}{A single character string indicating the TCGA disease code}
@@ -22,6 +22,9 @@ are stored from `saveMapData`}
 
 \item{force}{(logical) Whether to resave all sample maps to the map
 directory}
+
+\item{version}{A single string indicating the version of the merged clinical
+data to use, e.g., "2.2.0"}
 }
 \value{
 A harmonized MultiAssayExperiment object

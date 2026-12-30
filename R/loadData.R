@@ -1,17 +1,14 @@
-.loadClinicalData <- function(cancer, runDate) {
-    clinicalPath <- file.path(
-        dataDirectories()[["mergedClinical"]],
-        paste(runDate, paste0(cancer, "_reduced.csv"), sep = "-"))
-    stopifnot(file.exists(clinicalPath))
+.loadClinicalData <- function(cancer, runDate, version) {
+    clinicalPath <- .mergedFile(cancer, version, runDate, "_reduced.csv")
+    if (!file.exists(clinicalPath))
+        stop("Merged clinical data not found: ", clinicalPath)
     clinicalData <- read.csv(clinicalPath, header=TRUE,
         stringsAsFactors=FALSE)
     clinicalData <- clinicalData[!duplicated(clinicalData[["patientID"]]), ]
     rownames(clinicalData) <- clinicalData[["patientID"]]
     clinicalData <- S4Vectors::DataFrame(clinicalData)
     metadata(clinicalData)[["droppedColumns"]] <-
-        readRDS(file.path(
-            dataDirectories()[["mergedClinical"]],
-            paste(runDate, paste0(cancer, "_dropped.rds"), sep = "-")))
+        readRDS(.mergedFile(cancer, version, runDate, "_dropped.rds"))
 
     ### Add subtype maps where available
     subtypeMapFile <- file.path(dataDirectories()[["curatedMaps"]],
@@ -39,12 +36,19 @@
 #' @param force (logical) Whether to resave all sample maps to the map
 #' directory
 #'
+#' @param version A single string indicating the version of the merged clinical
+#' data to use, e.g., "2.2.0"
+#'
 #' @return A harmonized MultiAssayExperiment object
 #'
 #' @export
-loadData <- function(cancer, dataType, runDate, serialDir, mapDir, force) {
+loadData <- function(
+    cancer, dataType, runDate, serialDir, mapDir, force, version
+) {
     cancerFolder <- file.path(serialDir, cancer)
-    clinicalData <- .loadClinicalData(cancer = cancer, runDate = runDate)
+    clinicalData <- .loadClinicalData(
+        cancer = cancer, runDate = runDate, version = version
+    )
     dataFiles <- list.files(cancerFolder, full.names = TRUE,
         pattern = "rds$")
 

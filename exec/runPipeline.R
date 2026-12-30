@@ -10,7 +10,7 @@
 ## Cancers that fail do not stop the others. Messages for each cancer are saved
 ## to data/logs/v<version>/<cancerCode>.log
 ##
-## The merged clinical data must already exist, see
+## The merged clinical data for the version must already exist, see
 ## vignettes/MultiAssayPipeline.Rmd. Data are saved but not uploaded.
 
 args <- commandArgs(trailingOnly = TRUE)
@@ -63,27 +63,18 @@ if (any(isOnly)) {
 }
 
 ## Check before downloading any assay data
-dirs <- dataDirectories()
-clinical <- file.path(
-    dirs[["mergedClinical"]], paste0("20160128-", cancerCodes, "_reduced.csv")
-)
-if (!all(file.exists(clinical)))
+status <- vapply(cancerCodes, .mergedStatus, character(1L), version = version)
+bad <- split(cancerCodes, status)
+bad <- bad[names(bad) != "current"]
+if (length(bad))
     stop(
-        "Missing merged clinical data for: ",
-        paste(cancerCodes[!file.exists(clinical)], collapse = ", "),
-        "\nRun the clinical steps in vignettes/MultiAssayPipeline.Rmd first"
-    )
-
-## The merge steps keep existing files unless 'force = TRUE'
-enhanced <- file.path(
-    dirs[["enhancedClinical"]], paste0("20160128-", cancerCodes, ".csv")
-)
-current <- file.exists(enhanced) & file.mtime(clinical) >= file.mtime(enhanced)
-if (!all(current))
-    stop(
-        "Merged clinical data are older than the downloaded data for: ",
-        paste(cancerCodes[!current], collapse = ", "),
-        "\nRun mergeSubtypeCuration() and cleanMerged() with 'force = TRUE'"
+        "Merged clinical data for version ", version, " are not ready\n",
+        paste0(
+            "  ", names(bad), ": ",
+            vapply(bad, paste, character(1L), collapse = ", "), "\n"
+        ),
+        "Run mergeSubtypeCuration() and cleanMerged() for this version, ",
+        "with 'force = TRUE' if outdated; see vignettes/MultiAssayPipeline.Rmd"
     )
 
 logDir <- file.path("data", "logs", paste0("v", version))

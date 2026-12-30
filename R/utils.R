@@ -18,13 +18,7 @@
         stop("provide data directory name from dataDirectories()")
     clinicalLoc <- dataDirectories()[[dataDir]]
     clinicalData <- readr::read_csv(
-        file.path(clinicalLoc, paste(runDate, paste0(diseaseCode,
-            if (dataDir == "mergedClinical") {
-                "_merged.csv"
-            } else {
-                ".csv"
-            }), sep = "-")
-        )
+        file.path(clinicalLoc, paste0(runDate, "-", diseaseCode, ".csv"))
     )
     clinicalData
 }
