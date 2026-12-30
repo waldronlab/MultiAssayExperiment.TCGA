@@ -51,13 +51,25 @@
     }) %>% apply(., 2, all) %>% Filter(isTRUE, .) %>% names %>% `[[`(1L)
 }
 
+## List the paths of all files in a Dropbox folder
+## rdrop2::drop_dir fails when an entry has an empty field, so use the
+## responses directly
+.listDropbox <- function(path) {
+    content <- rdrop2:::drop_list_folder(paste0("/", path))
+    entries <- content[["entries"]]
+    while (content[["has_more"]]) {
+        content <- rdrop2:::drop_list_folder_continue(content[["cursor"]])
+        entries <- c(entries, content[["entries"]])
+    }
+    isFile <- vapply(
+        entries, function(x) identical(x[[".tag"]], "file"), logical(1L)
+    )
+    vapply(entries[isFile], `[[`, character(1L), "path_display")
+}
+
 ## Download Subtype file from allsubtypes
 .getSubtypeFile <- function(diseaseCode, overwrite=TRUE) {
-    invisible(
-        BoxSubTypes <- rdrop2::drop_dir(
-            "The Cancer Genome Atlas/Script/allsubtypes"
-        )[["path_display"]]
-    )
+    BoxSubTypes <- .listDropbox("The Cancer Genome Atlas/Script/allsubtypes")
     subtypePath <- dataDirectories()[["subtypePath"]]
     subtypeFile <- BoxSubTypes[grepl(paste0(diseaseCode, ".csv"),
                                      basename(BoxSubTypes), fixed = TRUE)]
@@ -70,14 +82,14 @@
 
 ## Download Clinical Curation File
 .getClinicalFile <- function(diseaseCode, overwrite=TRUE) {
-    invisible(BoxClinicalCuration <-
-        drop_dir("The Cancer Genome Atlas/TCGA_Clinical_Curation")[["path"]])
+    BoxClinicalCuration <-
+        .listDropbox("The Cancer Genome Atlas/TCGA_Clinical_Curation")
     clinicalCurationPath <- dataDirectories()[["clinicalCurationPath"]]
     clinicalFile <-
         BoxClinicalCuration[grepl(paste0("TCGA_Variable_Curation_",
             diseaseCode, ".xlsx"), basename(BoxClinicalCuration))]
-    if (rdrop2::drop_get(
-        clinicalFile, local_file = file.path(clinicalCurationPath,
+    if (rdrop2::drop_download(
+        clinicalFile, local_path = file.path(clinicalCurationPath,
         basename(clinicalFile)), overwrite = overwrite
     ))
         message("download successful")
