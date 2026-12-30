@@ -33,9 +33,11 @@ published version, so that `uploadZenodo` uploads only those that changed.
 }
 \details{
 Contents are compared with digests of each component, e.g., the row
-  names, ranges, and assays. The digests are saved to `digests.csv` in the
+  names, ranges, and assays. When digests differ, the numbers in the assays
+  and tables are compared directly, to ignore rounding differences (a
+  relative difference up to 1e-10). The digests are saved to `digests.csv` in the
   data folder of the cancer. Published data are read from the folder of the
-  version in which they were built, or only from its `digests.csv` file when
-  there is one. Data that are not available there are treated as changed, with
+  version in which they were built. Only its `digests.csv` file is read when
+  there is one and the digests are the same. Data that are not available there are treated as changed, with
   a warning.
 }

@@ -105,16 +105,82 @@
     )]
 }
 
+## Same values, allowing for rounding differences in numbers with decimals. The
+## last digits can differ between R versions and computers.
+.sameValues <- function(x, y, tolerance = 1e-10) {
+    if (!identical(dim(x), dim(y)) || !identical(length(x), length(y)))
+        return(FALSE)
+    if (is(x, "DelayedArray") && is(y, "DelayedArray")) {
+        ## in blocks of columns, as methylation data are large
+        cols <- seq_len(ncol(x))
+        for (j in split(cols, ceiling(cols / 50))) {
+            if (!.sameValues(
+                as.matrix(x[, j, drop = FALSE]),
+                as.matrix(y[, j, drop = FALSE]), tolerance
+            ))
+                return(FALSE)
+        }
+        return(TRUE)
+    }
+    if (is.object(x) || is.object(y))
+        return(identical(x, y))
+    if (is.list(x) && is.list(y))
+        return(identical(names(x), names(y)) &&
+            all(mapply(.sameValues, x, y, tolerance = tolerance)))
+    if (!is.double(x) || !is.double(y))
+        return(identical(c(x), c(y)))
+    finite <- is.finite(x)
+    identical(c(finite), c(is.finite(y))) &&
+        identical(x[!finite], y[!finite]) &&
+        all(abs(x[finite] - y[finite]) <= tolerance * abs(y[finite]))
+}
+
+## Components with values to compare; NULL for those that must be identical
+.componentValues <- function(object, component) {
+    columns <- function(x) as.list(as.data.frame(x, optional = TRUE))
+    isRagged <- is(object, "RaggedExperiment")
+    isSE <- is(object, "SummarizedExperiment")
+    if (component == "assays" && isRagged)
+        columns(S4Vectors::mcols(
+            unlist(as(object, "GRangesList"), use.names = FALSE)
+        ))
+    else if (component == "assays" && isSE)
+        as.list(SummarizedExperiment::assays(object, withDimnames = FALSE))
+    else if (component == "colData" && (isRagged || isSE))
+        columns(SummarizedExperiment::colData(object))
+    else if (component == "rowData" && isSE)
+        columns(SummarizedExperiment::rowData(object))
+    else if (component == "values" && is(object, "DataFrame"))
+        columns(object)
+}
+
+## Remove components from 'differs' when they differ only by rounding
+.dropRounding <- function(differs, folder, oldFolder, object) {
+    check <- intersect(differs, c("assays", "colData", "rowData", "values"))
+    if (!length(check) || !object %in% .objectNames(.dataFiles(oldFolder)))
+        return(differs)
+    new <- .loadObject(folder, object)
+    old <- .loadObject(oldFolder, object)
+    rounding <- vapply(check, function(component) {
+        x <- .componentValues(new, component)
+        y <- .componentValues(old, component)
+        !is.null(x) && !is.null(y) && .sameValues(x, y)
+    }, logical(1L))
+    setdiff(differs, check[rounding])
+}
+
 #' Compare new data with the published version
 #'
 #' Finds the data files of a cancer whose contents are the same as in the latest
 #' published version, so that `uploadZenodo` uploads only those that changed.
 #'
 #' @details Contents are compared with digests of each component, e.g., the row
-#'   names, ranges, and assays. The digests are saved to `digests.csv` in the
+#'   names, ranges, and assays. When digests differ, the numbers in the assays
+#'   and tables are compared directly, to ignore rounding differences (a
+#'   relative difference up to 1e-10). The digests are saved to `digests.csv` in the
 #'   data folder of the cancer. Published data are read from the folder of the
-#'   version in which they were built, or only from its `digests.csv` file when
-#'   there is one. Data that are not available there are treated as changed, with
+#'   version in which they were built. Only its `digests.csv` file is read when
+#'   there is one and the digests are the same. Data that are not available there are treated as changed, with
 #'   a warning.
 #'
 #' @inheritParams uploadZenodo
@@ -170,7 +236,10 @@ comparePublished <- function(
         both <- union(new[["component"]], old[["component"]])
         same <- new[["digest"]][match(both, new[["component"]])] ==
             old[["digest"]][match(both, old[["component"]])]
-        paste(both[is.na(same) | !same], collapse = ", ")
+        changed <- .dropRounding(
+            both[is.na(same) | !same], folder, oldFolder, object
+        )
+        paste(changed, collapse = ", ")
     }, character(1L))
 
     fnames <- basename(files)
