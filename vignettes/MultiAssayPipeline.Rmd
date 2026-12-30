@@ -60,7 +60,7 @@ mergeSubtypeCuration(TCGAcodes = TCGAcodes)
 cleanMerged(TCGAcodes = TCGAcodes, runDate = "20160128", nworkers = 34)
 ```
 
-## Build and upload MultiAssayExperiment data
+## Build MultiAssayExperiment data
 
 ```{r}
 setwd("~/gh/MultiAssayExperiment.TCGA")
@@ -70,8 +70,7 @@ res <- bptry({
             TCGAcode = cancer,
             dataType = c("miRNASeqGene", "RNASeq2GeneNorm"),
             version = "2.1.0",
-            upload = TRUE,
-            uploadFolder = "staginghub",
+            upload = FALSE,
             update = TRUE,
             forceDownload = TRUE,
             force = TRUE,
@@ -79,6 +78,28 @@ res <- bptry({
         )
     }, BPPARAM = params)
 })
+```
+
+## Upload data to Zenodo
+
+First, compare the data with the published version, so that only changed files
+are uploaded. The results are saved to `published.csv` in each cancer folder.
+
+```{r}
+compared <- lapply(
+    TCGAcodes, comparePublished, version = "2.2.0",
+    published = "~/gh/curatedTCGAData/inst/extdata/metadata.csv"
+)
+```
+
+The upload creates one draft record per cancer. Set the `ZENODO_TOKEN` environment
+variable to a token with only the `deposit:write` scope. Use `sandbox = TRUE`
+and `ZENODO_SANDBOX_TOKEN` to test first. Drafts must be reviewed and published
+on the Zenodo website.
+
+```{r}
+for (cancer in TCGAcodes)
+    uploadZenodo(cancer, version = "2.2.0")
 ```
 
 ## Version 2.1.0
@@ -92,8 +113,7 @@ res <- bptry({
             cancer,
             dataType = c("miRNASeqGene", "RNASeq2GeneNorm"),
             version = "2.1.0",
-            upload = TRUE,
-            uploadFolder = "staginghub",
+            upload = FALSE,
             update = TRUE,
             forceDownload = TRUE,
             force = TRUE,
@@ -115,7 +135,6 @@ res <- bptry({
             dataType = NULL,
             version = "2.1.1",
             upload = FALSE,
-            uploadFolder = "staginghub",
             update = TRUE,
             include = "colData"
         )

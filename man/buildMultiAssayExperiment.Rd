@@ -16,7 +16,7 @@ buildMultiAssayExperiment(
   outDataDir = "data/bits",
   mapDir = "data/maps",
   upload = FALSE,
-  uploadFolder,
+  sandbox = FALSE,
   update = TRUE,
   force = FALSE,
   forceDownload = FALSE,
@@ -44,11 +44,11 @@ product save location}
 \item{mapDir}{A single string indicating the directory where sampleMaps
 are stored from `saveMapData`}
 
-\item{upload}{`logical(1)` (default FALSE) Whether to save data products to
-the cloud infrastructure, namely the Azure Blob Storage location.}
+\item{upload}{`logical(1)` (default FALSE) Whether to upload data products to
+a draft Zenodo record; see `uploadZenodo`.}
 
-\item{uploadFolder}{`character(1)` The folder where to upload the data
-(default "staginghub")}
+\item{sandbox}{`logical(1)` (default FALSE) Whether to upload to the Zenodo
+sandbox, a separate site for testing}
 
 \item{update}{`logical(1)` (default TRUE) Whether to update the metadata data
 from the data pooled by the function}

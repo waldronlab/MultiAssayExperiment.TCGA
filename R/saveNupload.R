@@ -10,42 +10,44 @@
 }
 
 
-#' A function to save serialized objects and upload to ExperimentHub
+#' A function to save serialized objects and upload them to Zenodo
 #'
-#' This function requires the user to obtain AWS CLI credentials to
-#' ExperimentHub for it to work.
+#' Data are saved in the version and cancer folders within `directory`. With
+#' `upload = TRUE`, the files in the cancer folder that differ from the published
+#' version are then uploaded to a draft Zenodo record; see `comparePublished` and
+#' `uploadZenodo`.
 #'
 #' @inheritParams updateInfo
-#' @inheritParams uploadAzure
-#' @inheritParams buildMultiAssayExperiment
+#' @inheritParams uploadZenodo
 #'
 #' @param directory The file location for saving serialized data pieces
 #'
-#' @param upload logical(1) Whether to upload the data to the AWS S3 bucket
+#' @param upload `logical(1)` Whether to upload the data to a draft Zenodo record
+#'   (default FALSE)
 #'
-#' @param fileExt character(1) The character pattern for matching files in
-#' the directory location for upload (excludes 'Methylation' datasets which
-#' are handled separately)
+#' @param fileExt `character(1)` The file extension for saved data (excludes
+#'   'Methylation' datasets which are handled separately)
 #'
-#' @return Function saves and uploads data to the ExperimentHub AWS S3 bucket
+#' @return Called for its side effects: saving and optionally uploading data
 #'
 #' @export
 saveNupload <-
     function(
-        dataList, cancer, directory, version, upload,
-        fileExt = ".rda", container
+        dataList, cancer, directory, version, upload = FALSE,
+        fileExt = ".rda", sandbox = FALSE
     )
 {
     if (missing(version))
         stop("Provide a valid version folder for current run")
 
-    version <- paste0("v", version)
-    cancerSubdir <- file.path(directory, version, cancer)
+    if (upload)
+        .getZenodoToken(sandbox)
+
+    cancerSubdir <- file.path(directory, paste0("v", version), cancer)
 
     if (!dir.exists(cancerSubdir))
         dir.create(cancerSubdir, recursive = TRUE)
 
-    file_ext <- gsub("\\.", "", fileExt)
     dataNames <- names(dataList)
     stopifnot(!is.null(dataNames))
 
@@ -53,34 +55,21 @@ saveNupload <-
         assign(x = objname, value = dataList[[objname]])
         if (grepl("Methyl", objname, ignore.case = TRUE)) {
             mfolder <- file.path(cancerSubdir, objname)
-            fnames <- .saveMethylHDF5(objname, mfolder)
+            .saveMethylHDF5(objname, mfolder)
         } else {
             fnames <- file.path(cancerSubdir, paste0(objname, fileExt))
             save(list = objname, file = fnames, compress = "bzip2")
         }
-
-        if (upload)
-            uploadAzure(
-                sas = .getSASToken(),
-                container = container,
-                files = fnames,
-                version = version,
-                dataFolder = directory,
-                file_ext = file_ext,
-                package = "curatedTCGAData"
-            )
     }
-}
 
-## TODO:
-## compare sync'd resources with created ones and only send off only those
-## that are new based on md5sum
-
-.getSASToken <- function() {
-    opt <- Sys.getenv("BIOCONDUCTOR_SAS_TOKEN")
-    opt <- getOption("BIOCONDUCTOR_SAS_TOKEN", opt)
-    if (!nzchar(opt))
-        stop("Set a 'BIOCONDUCTOR_SAS_TOKEN' option or environment variable")
-
-    opt
+    if (upload) {
+        comparePublished(
+            cancer = cancer, directory = directory, version = version
+        )
+        uploadZenodo(
+            cancer = cancer, directory = directory, version = version,
+            sandbox = sandbox
+        )
+    }
+    invisible(NULL)
 }

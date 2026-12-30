@@ -21,20 +21,22 @@ Depends:
     magrittr
 Imports:
     AnnotationHubData,
-    AzureStor,
     BiocParallel,
     Biobase,
     data.table,
     devtools,
+    digest,
     dplyr,
     GenomeInfoDb,
     HDF5Array,
+    httr2,
     IRanges,
     RaggedExperiment,
     readxl,
     readr,
     S4Vectors
 Suggests:
+    curatedTCGAData,
     rdrop2
 License: Artistic-2.0
 Encoding: UTF-8

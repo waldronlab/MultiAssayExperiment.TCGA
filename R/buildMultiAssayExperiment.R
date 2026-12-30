@@ -17,11 +17,11 @@
 #' @param outDataDir `character(1)` The single string indicating piecewise data
 #'   product save location
 #'
-#' @param upload `logical(1)` (default FALSE) Whether to save data products to
-#'   the cloud infrastructure, namely the Azure Blob Storage location.
+#' @param upload `logical(1)` (default FALSE) Whether to upload data products to
+#'   a draft Zenodo record; see `uploadZenodo`.
 #'
-#' @param uploadFolder `character(1)` The folder where to upload the data
-#'   (default "staginghub")
+#' @param sandbox `logical(1)` (default FALSE) Whether to upload to the Zenodo
+#'   sandbox, a separate site for testing
 #'
 #' @param update `logical(1)` (default TRUE) Whether to update the metadata data
 #'   from the data pooled by the function
@@ -42,7 +42,7 @@ buildMultiAssayExperiment <-
         "mRNAArray", "miRNAArray", "RPPAArray", "Mutation", "GISTIC"),
     runDate = "20160128", analyzeDate = "20160128", version,
     serialDir = "data/raw", outDataDir = "data/bits", mapDir = "data/maps",
-    upload = FALSE, uploadFolder, update = TRUE,
+    upload = FALSE, sandbox = FALSE, update = TRUE,
     force = FALSE, forceDownload = FALSE,
     include = c("colData", "sampleMap", "metadata")
 ) {
@@ -113,10 +113,10 @@ buildMultiAssayExperiment <-
     if (length(dataFull[["experiments"]]))
         mustData <- c(as(dataFull[["experiments"]], "list"), mustData)
 
-    # save rda files and upload them to S3
+    # save data files and optionally upload them to a draft Zenodo record
     saveNupload(
         dataList = mustData, cancer = TCGAcode, directory = outDataDir,
-        version = version, upload = upload, container = uploadFolder
+        version = version, upload = upload, sandbox = sandbox
     )
 
     # update MAEOinfo.csv

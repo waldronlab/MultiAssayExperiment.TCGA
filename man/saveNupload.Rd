@@ -2,16 +2,16 @@
 % Please edit documentation in R/saveNupload.R
 \name{saveNupload}
 \alias{saveNupload}
-\title{A function to save serialized objects and upload to ExperimentHub}
+\title{A function to save serialized objects and upload them to Zenodo}
 \usage{
 saveNupload(
   dataList,
   cancer,
   directory,
   version,
-  upload,
+  upload = FALSE,
   fileExt = ".rda",
-  container
+  sandbox = FALSE
 )
 }
 \arguments{
@@ -24,18 +24,21 @@ saveNupload(
 \item{version}{character(1) A version string for versioning data runs
 (such as "1.0.0")}
 
-\item{upload}{logical(1) Whether to upload the data to the AWS S3 bucket}
+\item{upload}{`logical(1)` Whether to upload the data to a draft Zenodo record
+(default FALSE)}
 
-\item{fileExt}{character(1) The character pattern for matching files in
-the directory location for upload (excludes 'Methylation' datasets which
-are handled separately)}
+\item{fileExt}{`character(1)` The file extension for saved data (excludes
+'Methylation' datasets which are handled separately)}
 
-\item{container}{`character(1)` The name of the container on Azure}
+\item{sandbox}{`logical(1)` Whether to use the Zenodo sandbox, a separate
+site for testing (default FALSE)}
 }
 \value{
-Function saves and uploads data to the ExperimentHub AWS S3 bucket
+Called for its side effects: saving and optionally uploading data
 }
 \description{
-This function requires the user to obtain AWS CLI credentials to
-ExperimentHub for it to work.
+Data are saved in the version and cancer folders within `directory`. With
+`upload = TRUE`, the files in the cancer folder that differ from the published
+version are then uploaded to a draft Zenodo record; see `comparePublished` and
+`uploadZenodo`.
 }

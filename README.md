@@ -23,7 +23,8 @@ and patients
 
 These functions can be found in the `data-raw`, `inst/scripts`, and `R` folders.
 
-NOTE. Include `AWS CLI` authentication credentials in the `~/.Renviron` file.
-It should include three key:value pairs,
-`AWS_SESSION_TOKEN`, `AWS_SECRET_ACCESS_KEY`, and `AWS_ACCESS_KEY_ID`
-
+NOTE. Only data that differ from the published version (`comparePublished`) are
+uploaded. Uploads create draft Zenodo records (`uploadZenodo`), which must be
+reviewed and published on the Zenodo website. Include an access token that has only the
+`deposit:write` scope in the `~/.Renviron` file, as `ZENODO_TOKEN` or, for the
+Zenodo sandbox, `ZENODO_SANDBOX_TOKEN`.
