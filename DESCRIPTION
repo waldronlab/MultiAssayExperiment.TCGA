@@ -31,10 +31,11 @@ Imports:
     HDF5Array,
     IRanges,
     RaggedExperiment,
-    rdrop2,
     readxl,
     readr,
     S4Vectors
+Suggests:
+    rdrop2
 License: Artistic-2.0
 Encoding: UTF-8
 URL: https://github.com/waldronlab/MultiAssayExperiment.TCGA
