@@ -103,7 +103,11 @@ buildMultiAssayExperiment <-
         TCGAcode, "_", c("colData", "sampleMap", "metadata"), "-", runDate
     )
     names(mustData) <- mustNames
-    mustData <- mustData[grepl(paste(include, sep = "|"), names(mustData))]
+    mustData <- mustData[
+        grepl(paste(includes, collapse = "|"), names(mustData))
+    ]
+    ## sampleMap is not generated when 'dataType' is NULL
+    mustData <- Filter(Negate(is.null), mustData)
 
     # add colData, sampleMap, and metadata to ExperimentList
     if (length(dataFull[["experiments"]]))
