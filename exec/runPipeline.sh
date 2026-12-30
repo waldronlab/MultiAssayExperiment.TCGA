@@ -1,5 +1,5 @@
 #!/bin/bash
-# Usage: ./runPipeline.sh <version> [cancerCode]
+# Usage: ./runPipeline.sh <version> [cancerCode | --only=A,B] [--workers=N]
 
 ulimit -s unlimited
 
