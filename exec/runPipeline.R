@@ -1,36 +1,48 @@
-setwd("~/github/MultiAssayExperiment.TCGA")
+## Build MultiAssayExperiment data for all cancers, in order
+##
+## Usage: Rscript runPipeline.R <version> [cancerCode]
+##   version     version folder for the data products, e.g., "2.1.1"
+##   cancerCode  optional; start from this cancer code, e.g., after a failure
+##
+## The merged clinical data must already exist, see
+## vignettes/MultiAssayPipeline.Rmd. Data are saved but not uploaded.
+
+args <- commandArgs(trailingOnly = TRUE)
+if (!length(args) || length(args) > 2L)
+    stop("Usage: Rscript runPipeline.R <version> [cancerCode]")
+version <- args[[1L]]
+
+## Data paths are relative to the repository folder
+script <- sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE))
+setwd(file.path(dirname(normalizePath(script)), ".."))
 message("Using: ", getwd())
 
-args <- commandArgs(trailingOnly=TRUE)
+library(BiocParallel)
+devtools::load_all(".")
 
-ccode <- args[[1L]]
 cancerCodes <- getDiseaseCodes()
 
-if (!is.null(ccode))
-    cancerCodes <- cancerCodes[which(cancerCodes == ccode):length(cancerCodes)]
-
-creds <- readLines("~/data/aws/sts.txt")
-config <- strsplit(creds, "\t")[[1L]]
-config <- config[c(2, 4, 5)]
-
-renv <- readLines("~/.Renviron")
-
-posidx <- vapply(aws_vars, function(x) grep(x, renv, fixed = TRUE), integer(1L))
-
-aws_vars <- c("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN")
-
-for (i in 1:3) {
-    idx <- posidx[i]
-    renv[idx] <- paste0(aws_vars[i], "=", config[i])
+if (length(args) == 2L) {
+    start <- match(args[[2L]], cancerCodes)
+    if (is.na(start))
+        stop("Unknown cancer code: ", args[[2L]])
+    cancerCodes <- cancerCodes[start:length(cancerCodes)]
 }
 
-writeLines(renv, con = file("~/.Renviron"))
+## Check before downloading any assay data
+clinical <- file.path(
+    dataDirectories()[["mergedClinical"]],
+    paste0("20160128-", cancerCodes, "_reduced.csv")
+)
+if (!all(file.exists(clinical)))
+    stop(
+        "Missing merged clinical data for: ",
+        paste(cancerCodes[!file.exists(clinical)], collapse = ", "),
+        "\nRun the clinical steps in vignettes/MultiAssayPipeline.Rmd first"
+    )
 
-library(BiocParallel)
-library(MultiAssayExperiment.TCGA)
-
-bplapply(cancerCodes, function(cancer) {
-
-    buildMultiAssayExperiment(TCGAcode = cancer)
-
-})
+invisible(bplapply(cancerCodes, function(cancer) {
+    buildMultiAssayExperiment(TCGAcode = cancer, version = version)
+    ## the data are saved to disk; avoid returning them from the workers
+    NULL
+}))
