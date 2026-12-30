@@ -2,8 +2,7 @@
     colnames <- c("cancerCode", "assay", "class", "nrow", "ncol")
     mustNames <- c("colData", "sampleMap", "metadata")
     dataNames <- names(dataElementList)
-    mustLogic <- apply(vapply(mustNames, function(x)
-        grepl(x, dataNames), logical(length(dataNames))), 1, any)
+    mustLogic <- grepl(paste(mustNames, collapse = "|"), dataNames)
     dataNames <- dataNames[!mustLogic]
     listFrame <- lapply(dataNames,
         function(elementName, dataElement) {
@@ -48,6 +47,12 @@ updateInfo <-
 
     metafile <- file.path(folderPath, cancer, "metadata.csv")
     MAEOinfo <- .getElementMetaData(dataList, cancer)
+
+    ## e.g., when only 'colData' is updated
+    if (!nrow(MAEOinfo)) {
+        message("No experiments to document; ", metafile, " not updated")
+        return(invisible(NULL))
+    }
 
     if (file.exists(metafile))
         file.remove(metafile)
